@@ -16,23 +16,32 @@ the HotQCD collaboration's public analysis package:
 
 import contextlib
 import sys
-from pathlib import Path
+import warnings
 
 import numpy as np
 
+from ..common import REPO_ROOT
 
+
+@contextlib.contextmanager
 def _quiet():
-    """Redirect stdout to stderr while latqcdtools runs.
+    """Run latqcdtools code in a sealed environment.
 
-    Its logger prints warnings with bare print(); on the stdio MCP transport
-    stdout belongs to the JSON-RPC stream, so any stray line would corrupt it.
+    - stdout -> stderr: its logger prints with bare print(); on the stdio MCP
+      transport stdout belongs to the JSON-RPC stream.
+    - warnings: HotQCDEOS.py, HRG.py and base/check.py call
+      warnings.filterwarnings("error") AT IMPORT, which would turn every
+      later warning in the whole server process (numpy, matplotlib, ...)
+      into an exception. Imports and calls happen inside catch_warnings(),
+      with the filters the library expects, and the process-wide filters
+      are restored afterwards.
     """
-    return contextlib.redirect_stdout(sys.stderr)
+    with contextlib.redirect_stdout(sys.stderr), warnings.catch_warnings():
+        warnings.filterwarnings("error")
+        warnings.filterwarnings("ignore", category=DeprecationWarning)
+        yield
 
-HADRON_LIST = (
-    Path(__file__).resolve().parents[1] / "data"
-    / "QM_hadron_list_ext_strange_2020.txt"
-)
+HADRON_LIST = REPO_ROOT / "data" / "QM_hadron_list_ext_strange_2020.txt"
 
 # QCD crossover temperature, HotQCD: Phys. Lett. B 795 (2019) 15, arXiv:1812.08235
 T_CROSSOVER_MEV = 156.5

@@ -3,11 +3,11 @@ requires = ["setuptools>=69", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lattice-mcp-server"
+name = "lattice-qcd-server"
 version = "0.1.0"
-description = "MCP server exposing lattice QCD thermodynamics tools (AnalysisToolbox) for the HEP-KE tutorial."
+description = "MCP server exposing lattice QCD thermodynamics tools (AnalysisToolbox): HotQCD equation of state, hadron resonance gas, HRG baryon cumulants and the running strong coupling."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "mcp[cli]>=1.27,<2",
     "pydantic>=2,<3",
@@ -17,10 +17,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "anyio", "ruff"]
 
 [tool.mcp-server]
-tool_modules = ["tools"]
+name = "Lattice MCP Server"
+skill_prefix = "lattice"
+port = 8005
+hpc = false
+tags = ["analysis", "physics"]
+instructions_file = "mcp_server/INSTRUCTIONS.md"
+tool_modules = [
+    "tools.meta",
+    "tools.qcd",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -29,3 +38,14 @@ include = ["mcp_server*", "tools*"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = [
+    "network: needs internet (deselect with -m 'not network')",
+    "slow: takes more than ~30 s (deselect with -m 'not slow')",
+]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = ["E501", "B008"]
