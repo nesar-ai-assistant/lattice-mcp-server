@@ -17,9 +17,10 @@ the HotQCD collaboration's public analysis package:
 import contextlib
 import sys
 import warnings
-from pathlib import Path
 
 import numpy as np
+
+from ..common import REPO_ROOT
 
 
 @contextlib.contextmanager
@@ -40,10 +41,7 @@ def _quiet():
         warnings.filterwarnings("ignore", category=DeprecationWarning)
         yield
 
-HADRON_LIST = (
-    Path(__file__).resolve().parents[1] / "data"
-    / "QM_hadron_list_ext_strange_2020.txt"
-)
+HADRON_LIST = REPO_ROOT / "data" / "QM_hadron_list_ext_strange_2020.txt"
 
 # QCD crossover temperature, HotQCD: Phys. Lett. B 795 (2019) 15, arXiv:1812.08235
 T_CROSSOVER_MEV = 156.5

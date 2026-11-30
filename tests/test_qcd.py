@@ -4,17 +4,17 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import tools
+import tools.qcd as tools
 from mcp_server.server import create_server
-from tools.qcd import alpha_s_two_loop, hotqcd_eos, hrg_thermodynamics
+from tools.qcd.physics import alpha_s_two_loop, hotqcd_eos, hrg_thermodynamics
 
 
 def test_server_exposes_all_tools():
     mcp = create_server()
     assert mcp.name == "Lattice MCP Server"
     listed = {t.name for t in asyncio.run(mcp.list_tools())}
-    assert listed == set(tools.__all__)
-    assert len(listed) == 8
+    assert listed == set(tools.__all__) | {"list_lattice_skills", "load_lattice_skill"}
+    assert len(tools.__all__) == 8
 
 
 def test_eos_matches_published_values():

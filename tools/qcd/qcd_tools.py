@@ -11,13 +11,15 @@ pass through the LLM context.
 import csv
 import hashlib
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 import numpy as np
-from pydantic import BaseModel, Field, validate_call
+from pydantic import Field, validate_call
+
+from ..common import ArtifactResult
 
 from . import plotting as pl
-from .qcd import (
+from .physics import (
     EOS_T_RANGE_MEV,
     SB_E_DIV_T4,
     SB_P_DIV_T4,
@@ -35,14 +37,6 @@ THERMO_COLUMNS = ["T_MeV", "p_div_T4", "e_div_T4", "s_div_T3",
 # Free massless quark gas (N_c = 3): chi_4^B / chi_2^B = 2 / (3 pi^2)
 SB_CHI4_DIV_CHI2_B = 2.0 / (3.0 * np.pi**2)  # ~ 0.0675
 
-
-class ArtifactResult(BaseModel):
-    """Uniform result contract returned by every tool."""
-
-    status: Literal["success"]
-    files: list[str]
-    message: str
-    metadata: dict[str, Any]
 
 
 def _write_csv(path: Path, source: str, columns: list[str],
@@ -68,7 +62,7 @@ def _read_csv(path_str: str, expected_columns: list[str]) -> tuple[str, dict[str
             "Pass a CSV produced by the matching compute_* tool."
         )
     data = np.loadtxt(path, delimiter=",", skiprows=2 if lines[0].startswith("#") else 1).T
-    return source, {name: col for name, col in zip(header, np.atleast_2d(data))}
+    return source, {name: col for name, col in zip(header, np.atleast_2d(data), strict=False)}
 
 
 def _outdir(output_dir: str) -> Path:
@@ -145,10 +139,10 @@ def describe_qcd_thermodynamics() -> ArtifactResult:
 
 @validate_call
 def compute_qcd_eos(
-    output_dir: Annotated[str, Field(min_length=1)],
-    t_min_MeV: Annotated[float, Field(ge=130.0, le=390.0)] = 130.0,
-    t_max_MeV: Annotated[float, Field(ge=140.0, le=400.0)] = 400.0,
-    n_points: Annotated[int, Field(ge=10, le=500)] = 100,
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
+    t_min_MeV: Annotated[float, Field(ge=130.0, le=390.0, description="Lowest temperature in MeV.")] = 130.0,
+    t_max_MeV: Annotated[float, Field(ge=140.0, le=400.0, description="Highest temperature in MeV.")] = 400.0,
+    n_points: Annotated[int, Field(ge=10, le=500, description="Number of grid points.")] = 100,
 ) -> ArtifactResult:
     """Compute the lattice QCD equation of state (HotQCD parameterization).
 
@@ -175,7 +169,7 @@ def compute_qcd_eos(
         f"qcd_eos_{_slug(t0=t_min_MeV, t1=t_max_MeV, n=n_points)}.csv")
     _write_csv(csv_path, "HotQCD lattice EoS (arXiv:1407.6387)", THERMO_COLUMNS,
                zip(T, res["p_div_T4"], res["e_div_T4"], res["s_div_T3"],
-                   res["trace_anomaly"], res["cs2"]))
+                   res["trace_anomaly"], res["cs2"], strict=True))
     peak = T[np.argmax(res["trace_anomaly"])]
     return ArtifactResult(
         status="success",
@@ -199,10 +193,10 @@ def compute_qcd_eos(
 
 @validate_call
 def compute_hrg_thermodynamics(
-    output_dir: Annotated[str, Field(min_length=1)],
-    t_min_MeV: Annotated[float, Field(ge=10.0, le=170.0)] = 30.0,
-    t_max_MeV: Annotated[float, Field(ge=50.0, le=180.0)] = 180.0,
-    n_points: Annotated[int, Field(ge=10, le=500)] = 100,
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
+    t_min_MeV: Annotated[float, Field(ge=10.0, le=170.0, description="Lowest temperature in MeV.")] = 30.0,
+    t_max_MeV: Annotated[float, Field(ge=50.0, le=180.0, description="Highest temperature in MeV (HRG is meaningless far above the crossover).")] = 180.0,
+    n_points: Annotated[int, Field(ge=10, le=500, description="Number of grid points.")] = 100,
 ) -> ArtifactResult:
     """Compute hadron resonance gas thermodynamics (QMHRG2020 hadron list).
 
@@ -227,7 +221,7 @@ def compute_hrg_thermodynamics(
     _write_csv(csv_path, f"Hadron resonance gas, QMHRG2020 ({n_hadrons} states)",
                THERMO_COLUMNS,
                zip(T, res["p_div_T4"], res["e_div_T4"], res["s_div_T3"],
-                   res["trace_anomaly"], res["cs2"]))
+                   res["trace_anomaly"], res["cs2"], strict=True))
     return ArtifactResult(
         status="success",
         files=[str(csv_path)],
@@ -247,7 +241,7 @@ def compute_hrg_thermodynamics(
 @validate_call
 def plot_qcd_eos(
     eos_file: Annotated[str, Field(min_length=1, description="CSV written by compute_qcd_eos.")],
-    output_dir: Annotated[str, Field(min_length=1)],
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
     hrg_file: Annotated[str | None, Field(description="Optional CSV written by compute_hrg_thermodynamics, overlaid dashed.")] = None,
     save_pdf: Annotated[bool, Field(description="Also write a vector PDF next to the PNG (for manuscripts).")] = False,
 ) -> ArtifactResult:
@@ -314,7 +308,7 @@ def plot_qcd_eos(
 @validate_call
 def plot_qcd_speed_of_sound(
     eos_file: Annotated[str, Field(min_length=1, description="CSV written by compute_qcd_eos.")],
-    output_dir: Annotated[str, Field(min_length=1)],
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
     hrg_file: Annotated[str | None, Field(description="Optional CSV written by compute_hrg_thermodynamics, overlaid dashed.")] = None,
     save_pdf: Annotated[bool, Field(description="Also write a vector PDF next to the PNG.")] = False,
 ) -> ArtifactResult:
@@ -379,10 +373,10 @@ def plot_qcd_speed_of_sound(
 
 @validate_call
 def compute_hrg_baryon_cumulants(
-    output_dir: Annotated[str, Field(min_length=1)],
-    t_min_MeV: Annotated[float, Field(ge=100.0, le=160.0)] = 100.0,
-    t_max_MeV: Annotated[float, Field(ge=120.0, le=180.0)] = 175.0,
-    n_points: Annotated[int, Field(ge=10, le=200)] = 40,
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
+    t_min_MeV: Annotated[float, Field(ge=100.0, le=160.0, description="Lowest temperature in MeV.")] = 100.0,
+    t_max_MeV: Annotated[float, Field(ge=120.0, le=180.0, description="Highest temperature in MeV.")] = 175.0,
+    n_points: Annotated[int, Field(ge=10, le=200, description="Number of temperature points.")] = 40,
     muB_div_T: Annotated[float, Field(ge=0.0, le=2.5, description="Baryon chemical potential over temperature (0 = early universe / LHC; up to ~2.5 for RHIC beam-energy-scan energies).")] = 0.0,
 ) -> ArtifactResult:
     """Compute baryon-number susceptibilities chi_2^B, chi_4^B in the HRG model.
@@ -407,7 +401,7 @@ def compute_hrg_baryon_cumulants(
         f"{_slug(t0=t_min_MeV, t1=t_max_MeV, n=n_points, mu=muB_div_T)}.csv")
     _write_csv(csv_path, f"HRG baryon-number cumulants, mu_B/T = {muB_div_T:g}",
                ["T_MeV", "chi2B", "chi4B", "ratio_chi4B_chi2B"],
-               zip(T, chi["chi2B"], chi["chi4B"], ratio))
+               zip(T, chi["chi2B"], chi["chi4B"], ratio, strict=True))
     return ArtifactResult(
         status="success",
         files=[str(csv_path)],
@@ -432,7 +426,7 @@ def compute_hrg_baryon_cumulants(
 @validate_call
 def plot_hrg_baryon_cumulants(
     cumulants_file: Annotated[str, Field(min_length=1, description="CSV written by compute_hrg_baryon_cumulants.")],
-    output_dir: Annotated[str, Field(min_length=1)],
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
     save_pdf: Annotated[bool, Field(description="Also write a vector PDF next to the PNG.")] = False,
 ) -> ArtifactResult:
     """Plot HRG baryon-number susceptibilities and their kurtosis ratio.
@@ -488,12 +482,12 @@ def plot_hrg_baryon_cumulants(
 
 @validate_call
 def compute_qcd_running_coupling(
-    output_dir: Annotated[str, Field(min_length=1)],
+    output_dir: Annotated[str, Field(min_length=1, description="Directory where output files are written.")],
     nf: Annotated[int, Field(ge=3, le=6, description="Number of active quark flavors.")] = 5,
     lambda_MeV: Annotated[float, Field(ge=100.0, le=400.0, description="Lambda_MSbar in MeV; 210 gives alpha_s(M_Z) ~ 0.117 at nf=5, ~226 reproduces the world average 0.118.")] = 210.0,
     mu_min_MeV: Annotated[float, Field(ge=500.0, description="Lowest scale in MeV (must stay well above Lambda).")] = 1000.0,
-    mu_max_MeV: Annotated[float, Field(le=1.0e7)] = 1.0e6,
-    n_points: Annotated[int, Field(ge=10, le=500)] = 120,
+    mu_max_MeV: Annotated[float, Field(le=1.0e7, description="Highest scale in MeV.")] = 1.0e6,
+    n_points: Annotated[int, Field(ge=10, le=500, description="Number of grid points.")] = 120,
     save_pdf: Annotated[bool, Field(description="Also write a vector PDF next to the PNG.")] = False,
 ) -> ArtifactResult:
     """Compute and plot the running strong coupling alpha_s(mu) at two loops.
@@ -516,7 +510,7 @@ def compute_qcd_running_coupling(
     slug = _slug(nf=nf, lam=lambda_MeV, m0=mu_min_MeV, m1=mu_max_MeV, n=n_points)
     csv_path = outdir / f"qcd_running_coupling_{slug}.csv"
     _write_csv(csv_path, f"2-loop alpha_s, nf={nf}, Lambda={lambda_MeV:g} MeV",
-               ["mu_MeV", "alpha_s"], zip(mu, alpha))
+               ["mu_MeV", "alpha_s"], zip(mu, alpha, strict=True))
 
     m_z = 91187.6
     has_mz = mu_min_MeV <= m_z <= mu_max_MeV
