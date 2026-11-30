@@ -96,10 +96,12 @@ def create_server(
 
     instructions = (
         "Lattice QCD thermodynamics tools: the equation of state of hot "
-        "strongly interacting matter (HotQCD parameterization), the hadron "
-        "resonance gas model, baryon-number fluctuations, and the running "
-        "strong coupling. Call describe_qcd_thermodynamics first for context "
-        "and references. Tools that write files accept an output_dir argument "
+        "strongly interacting matter (HotQCD parameterization; this is QCD "
+        "pressure/energy density vs temperature, not the cosmological "
+        "dark-energy equation of state w), the hadron resonance gas model, "
+        "HRG baryon-number fluctuations, and the running strong coupling. "
+        "Call describe_qcd_thermodynamics first for context and references."
+        " Tools that write files accept an output_dir argument "
         "and return structured artifact metadata; pass file paths between "
         "tools, never raw arrays."
     )

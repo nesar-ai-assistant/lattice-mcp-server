@@ -43,11 +43,24 @@ license).
 | `describe_qcd_thermodynamics()` | physics context, validity ranges, references — call it first |
 | `compute_qcd_eos(output_dir, ...)` | lattice EoS: p/T⁴, ε/T⁴, s/T³, trace anomaly, c_s² on a T grid → CSV |
 | `compute_hrg_thermodynamics(output_dir, ...)` | the same columns from the hadron resonance gas → CSV |
-| `plot_eos(eos_file, output_dir, hrg_file=None)` | the classic ε/T⁴, 3p/T⁴, (3/4)s/T³ figure, crossover band, ideal-gas limit, optional HRG overlay |
-| `plot_speed_of_sound(eos_file, output_dir, ...)` | c_s²(T) with the softest point + trace anomaly panels |
-| `compute_charge_cumulants(output_dir, ...)` | HRG baryon-number susceptibilities χ₂ᴮ, χ₄ᴮ (heavy-ion fluctuation observables) → CSV |
-| `plot_charge_cumulants(cumulants_file, output_dir)` | χₙᴮ(T) and the kurtosis ratio χ₄ᴮ/χ₂ᴮ against the hadron-gas expectation |
-| `compute_running_coupling(output_dir, ...)` | 2-loop α_s(μ): asymptotic freedom → CSV + PNG |
+| `plot_qcd_eos(eos_file, output_dir, hrg_file=None, save_pdf=False)` | the classic ε/T⁴, 3p/T⁴, (3/4)s/T³ figure, T_pc band, Stefan–Boltzmann limit, optional HRG overlay |
+| `plot_qcd_speed_of_sound(eos_file, output_dir, hrg_file=None, save_pdf=False)` | c_s²(T) with the softest point + trace-anomaly panels |
+| `compute_hrg_baryon_cumulants(output_dir, ...)` | HRG baryon-number susceptibilities χ₂ᴮ, χ₄ᴮ (heavy-ion fluctuation observables) → CSV |
+| `plot_hrg_baryon_cumulants(cumulants_file, output_dir, save_pdf=False)` | χₙᴮ(T) and χ₄ᴮ/χ₂ᴮ between the hadron-gas (1) and free-quark (2/3π²) values |
+| `compute_qcd_running_coupling(output_dir, ...)` | 2-loop α_s(μ): asymptotic freedom → CSV + PNG |
+
+Every tool name carries a `qcd`/`hrg` token so agents connected to several
+HEP-KE servers cannot confuse it with, e.g., the cosmology "equation of
+state" w. Output file names include a short hash of the inputs, so scans
+(several μ_B/T or T ranges) never overwrite each other. Figures use
+matplotlib's built-in STIX mathtext (no LaTeX install needed), a
+colorblind-validated palette paired with line styles, and can also be saved
+as vector PDF.
+
+Physics notes the tools state in their outputs: the HotQCD parameterization
+has no uncertainties attached; in the (Boltzmann) HRG χ₄ᴮ/χ₂ᴮ = 1 exactly,
+and no lattice cumulant data are bundled — the free-quark value 2/(3π²) ≈
+0.068 is drawn as the deconfined reference.
 
 Two conventions worth copying into any science MCP server:
 

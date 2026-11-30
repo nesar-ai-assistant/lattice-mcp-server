@@ -1,4 +1,5 @@
 import asyncio
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -46,31 +47,55 @@ def test_compute_and_plot_roundtrip(tmp_path):
     out = str(tmp_path)
     eos = tools.compute_qcd_eos(output_dir=out, n_points=20)
     hrg = tools.compute_hrg_thermodynamics(output_dir=out, n_points=20)
-    plot = tools.plot_eos(eos_file=eos.files[0], output_dir=out,
-                          hrg_file=hrg.files[0])
-    sound = tools.plot_speed_of_sound(eos_file=eos.files[0], output_dir=out)
+    plot = tools.plot_qcd_eos(eos_file=eos.files[0], output_dir=out,
+                              hrg_file=hrg.files[0], save_pdf=True)
+    sound = tools.plot_qcd_speed_of_sound(eos_file=eos.files[0], output_dir=out)
     assert all(r.status == "success" for r in (eos, hrg, plot, sound))
-    assert (tmp_path / "qcd_eos.png").exists()
-    assert (tmp_path / "qcd_speed_of_sound.png").exists()
+    assert [p.rsplit(".", 1)[1] for p in plot.files] == ["png", "pdf"]
+    for f in plot.files + sound.files:
+        assert Path(f).exists()
+    # published HotQCD landmarks (arXiv:1407.6387)
+    assert 190 < sound.metadata["trace_anomaly_peak_T_MeV"] < 210
+    assert 140 < sound.metadata["cs2_minimum"]["T_MeV"] < 155
 
 
 def test_charge_cumulants_roundtrip(tmp_path):
     out = str(tmp_path)
-    chi = tools.compute_charge_cumulants(output_dir=out, n_points=10)
-    plot = tools.plot_charge_cumulants(cumulants_file=chi.files[0], output_dir=out)
+    chi = tools.compute_hrg_baryon_cumulants(output_dir=out, n_points=10)
+    plot = tools.plot_hrg_baryon_cumulants(cumulants_file=chi.files[0], output_dir=out)
     assert plot.status == "success"
-    # hadron gas: kurtosis ratio stays near 1
+    # Boltzmann HRG: kurtosis ratio is exactly 1 (|B| = 1 carriers)
     data = np.loadtxt(chi.files[0], delimiter=",", skiprows=2)
-    assert np.all(np.abs(data[:, 3] - 1.0) < 0.15)
+    assert np.allclose(data[:, 3], 1.0)
+    assert plot.metadata["free_quark_gas_ratio"] == pytest.approx(0.0675, abs=1e-4)
+
+
+def test_scans_do_not_overwrite(tmp_path):
+    out = str(tmp_path)
+    a = tools.compute_hrg_baryon_cumulants(output_dir=out, n_points=10, muB_div_T=0.0)
+    b = tools.compute_hrg_baryon_cumulants(output_dir=out, n_points=10, muB_div_T=1.5)
+    assert a.files[0] != b.files[0]
+    assert Path(a.files[0]).exists() and Path(b.files[0]).exists()
+
+
+def test_latqcdtools_does_not_leak_warning_filters():
+    """latqcdtools sets warnings.filterwarnings('error') at import; that
+    must not turn ordinary warnings elsewhere in the server into errors."""
+    import warnings
+    before = list(warnings.filters)
+    hotqcd_eos(np.array([150.0, 200.0]))
+    hrg_thermodynamics(np.array([120.0, 150.0]))
+    alpha_s_two_loop(np.array([91187.6]), nf=5, lambda_MeV=210.0)
+    assert list(warnings.filters) == before
 
 
 def test_plot_rejects_wrong_csv(tmp_path):
-    chi = tools.compute_charge_cumulants(output_dir=str(tmp_path), n_points=10)
+    chi = tools.compute_hrg_baryon_cumulants(output_dir=str(tmp_path), n_points=10)
     with pytest.raises(ValueError, match="missing columns"):
-        tools.plot_eos(eos_file=chi.files[0], output_dir=str(tmp_path))
+        tools.plot_qcd_eos(eos_file=chi.files[0], output_dir=str(tmp_path))
 
 
 def test_running_coupling_tool(tmp_path):
-    res = tools.compute_running_coupling(output_dir=str(tmp_path))
+    res = tools.compute_qcd_running_coupling(output_dir=str(tmp_path))
     assert res.metadata["alpha_s_at_MZ"] == pytest.approx(0.117, abs=0.005)
     assert len(res.files) == 2
