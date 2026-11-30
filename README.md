@@ -1,15 +1,15 @@
-# lattice-mcp-server
+# lattice-qcd-server
 
-[![CI](https://github.com/nesar/lattice-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nesar/lattice-mcp-server/actions/workflows/ci.yml)
-`analysis` `physics`  ·  part of the [HEP-KE MCP server library](https://hep-ke.github.io/hep-mcp-servers/)
+[![CI](https://github.com/nesar/lattice-qcd-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nesar/lattice-qcd-server/actions/workflows/ci.yml)
+`analysis` `physics`  ·  part of the [HEP-KE MCP server library](https://hep-ke.github.io/hep-servers/)
 
 An MCP server that exposes science tools - the thermodynamics of hot,
 strongly interacting matter from lattice QCD - to any LLM agent: the HotQCD
 equation of state, the hadron resonance gas, HRG baryon-number
 fluctuations and the running strong coupling, all computed with the
 LatticeQCD AnalysisToolbox. Built on the same pattern as
-[`spectra-mcp-server`](https://github.com/HEP-KE/spectra-mcp-server) and
-[`gaia-mcp-server`](https://github.com/HEP-KE/gaia-mcp-server); the
+[`power-spectrum-server`](https://github.com/HEP-KE/power-spectrum-server) and
+[`gaia-data-server`](https://github.com/HEP-KE/gaia-data-server); the
 multi-agent client in
 [`multiagent-client-demo`](https://github.com/HEP-KE/multiagent-client-demo)
 drives any of these servers unchanged.
@@ -97,7 +97,7 @@ Two conventions shared by every HEP-KE server:
 ## Install and run
 
 ```bash
-git clone https://github.com/nesar/lattice-mcp-server.git && cd lattice-mcp-server
+git clone https://github.com/nesar/lattice-qcd-server.git && cd lattice-qcd-server
 uv sync                                  # creates this server's own .venv from uv.lock
 ./run_server.sh                          # stdio (what agent clients launch)
 ./run_server.sh --transport streamable-http --port 8005   # URL endpoint at http://127.0.0.1:8005/mcp
@@ -116,11 +116,11 @@ Without uv: `python -m venv .venv && .venv/bin/pip install -e ".[dev]"`
 Claude Code (from the repo directory, `.mcp.json` is picked up automatically):
 
 ```bash
-claude mcp add lattice -- /path/to/lattice-mcp-server/run_server.sh
+claude mcp add lattice -- /path/to/lattice-qcd-server/run_server.sh
 ```
 
 Claude Desktop, Codex, ChatGPT, Antigravity and hep-genesis-agent: see
-[the library site](https://hep-ke.github.io/hep-mcp-servers/#connect) and
+[the library site](https://hep-ke.github.io/hep-servers/#connect) and
 [`docs/mcp-clients.md`](docs/mcp-clients.md).
 
 ## Development and tests

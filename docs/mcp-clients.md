@@ -1,13 +1,13 @@
 # Using this server from any MCP client
 
 Same drill as the other HEP-KE servers - see
-[the library site](https://hep-ke.github.io/hep-mcp-servers/#connect) for
+[the library site](https://hep-ke.github.io/hep-servers/#connect) for
 per-app configs, tunnels and hosting options. Only the name and port differ
 here.
 
 ## The two facts every config needs
 
-1. **stdio launch command**: `/ABS/PATH/TO/lattice-mcp-server/run_server.sh`
+1. **stdio launch command**: `/ABS/PATH/TO/lattice-qcd-server/run_server.sh`
    (it `cd`s into the repo and runs `python -m mcp_server` with this server's
    own `.venv`, created by `uv sync`).
 2. **HTTP endpoint**: run `./run_server.sh --transport streamable-http
@@ -21,7 +21,7 @@ A project config (`.mcp.json`) is checked into this repo: `cd` here and run
 `claude`. Or add it yourself:
 
 ```bash
-claude mcp add lattice -- /ABS/PATH/TO/lattice-mcp-server/run_server.sh
+claude mcp add lattice -- /ABS/PATH/TO/lattice-qcd-server/run_server.sh
 claude mcp add --transport http lattice http://127.0.0.1:8005/mcp  # server already running
 ```
 
@@ -31,7 +31,7 @@ claude mcp add --transport http lattice http://127.0.0.1:8005/mcp  # server alre
 {
   "mcpServers": {
     "lattice": {
-      "command": "/ABS/PATH/TO/lattice-mcp-server/run_server.sh",
+      "command": "/ABS/PATH/TO/lattice-qcd-server/run_server.sh",
       "args": ["--transport", "stdio"]
     }
   }

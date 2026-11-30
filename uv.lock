@@ -823,7 +823,7 @@ wheels = [
 ]
 
 [[package]]
-name = "lattice-mcp-server"
+name = "lattice-qcd-server"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
