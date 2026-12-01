@@ -24,7 +24,7 @@ name = "Lattice MCP Server"
 skill_prefix = "lattice"
 port = 8005
 hpc = false
-tags = ["analysis", "physics"]
+tags = ["analysis", "nuclear-physics"]
 instructions_file = "mcp_server/INSTRUCTIONS.md"
 tool_modules = [
     "tools.meta",

@@ -1,7 +1,7 @@
 # lattice-qcd-server
 
 [![CI](https://github.com/nesar/lattice-qcd-server/actions/workflows/ci.yml/badge.svg)](https://github.com/nesar/lattice-qcd-server/actions/workflows/ci.yml)
-`analysis` `physics`  ·  part of the [HEP-KE MCP server library](https://hep-ke.github.io/hep-servers/)
+`analysis` `nuclear-physics`  ·  part of the [HEP-KE MCP server library](https://hep-ke.github.io/hep-servers/)
 
 An MCP server that exposes science tools - the thermodynamics of hot,
 strongly interacting matter from lattice QCD - to any LLM agent: the HotQCD
@@ -19,7 +19,7 @@ drives any of these servers unchanged.
 | | |
 |---|---|
 | Category | analysis |
-| Domain | physics |
+| Domain | nuclear physics |
 | HPC dispatch | no |
 | Skill prefix | `lattice` (`list_lattice_skills`, `load_lattice_skill`) |
 | Default port | `8005` (streamable-http) |
